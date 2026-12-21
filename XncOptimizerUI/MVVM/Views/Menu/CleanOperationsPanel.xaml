@@ -17,7 +17,7 @@
                 Command="{Binding CleanOperationsCommand}"
                 Content="Clean operations"
                 Style="{StaticResource CommandButtonStyle}"
-                ToolTip="Remove outside and doublicated operations from the checked parts (all parts when none is checked)" />
+                ToolTip="Remove outside and duplicated operations from the checked parts (all parts when none is checked)" />
 
             <Label
                 x:Name="CleanOutsideLabel"
@@ -51,7 +51,7 @@
 
             <Label
                 x:Name="CleanDuplicatedLabel"
-                Content="Doublicated:"
+                Content="Duplicated:"
                 Style="{StaticResource MenuCaptionLabelStyle}"
                 ToolTip="Operations with the same coordinates and sizes as an earlier one; the first one stays" />
 

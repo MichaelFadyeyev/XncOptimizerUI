@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<project date="1788631351981" orderDate="1788631351981" project.uuid="b0b0b0b0-0000-0000-0000-000000000041" version="23051701" costOperation="0" costMaterial="0" cost="0" description="2026-08-30 01:45:00 -&gt; cleaned doublicated bores, grooves, mills&#xA;">
+<project date="1788631351981" orderDate="1788631351981" project.uuid="b0b0b0b0-0000-0000-0000-000000000041" version="23051701" costOperation="0" costMaterial="0" cost="0" description="2026-08-30 01:45:00 -&gt; cleaned duplicated bores, grooves, mills&#xA;">
   <good typeId="product" id="1" count="1" name="Product1" costMaterial="0" costOperation="0" cost="0">
     <part l="1000" w="600" dl="1000" dw="600" jl="1000" jw="600" cl="1000" cw="600" minusCount="0" count="1" usedCount="0" txt="true" name="duplicates" id="2" />
     <part l="1000" w="600" dl="1000" dw="600" jl="1000" jw="600" cl="1000" cw="600" minusCount="0" count="1" usedCount="0" txt="true" name="no-duplicates" id="3" />

@@ -30,43 +30,58 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!--  Menu bar: file operations, options and the batch commands with their options  -->
-        <StackPanel
-            x:Name="MenuBar"
+        <!--  Menu column: file operations and options fixed on top, the scrollable menu bar below them  -->
+        <DockPanel
+            x:Name="MenuColumn"
             Grid.Row="0"
             Grid.RowSpan="4"
-            Grid.Column="0"
-            Style="{StaticResource MenuBarStyle}">
+            Grid.Column="0">
 
-            <menu:FileOperationsPanel x:Name="FileOperationsPanel" />
+            <!--  File operations and options: always visible  -->
+            <StackPanel
+                x:Name="MenuHeader"
+                DockPanel.Dock="Top"
+                Style="{StaticResource MenuHeaderStyle}">
 
-            <menu:OptionsPanel x:Name="OptionsPanel" DataContext="{Binding Preview}" />
+                <menu:FileOperationsPanel x:Name="FileOperationsPanel" />
 
-            <!--  Copy parts: the parts list to the clipboard  -->
-            <StackPanel x:Name="CopyPartsPanel" Style="{StaticResource MenuCommandPanelStyle}">
-                <Button
-                    x:Name="CopyPartsButton"
-                    Command="{Binding CopyPartsListCommand}"
-                    Content="Copy parts"
-                    Style="{StaticResource CommandButtonStyle}" />
+                <menu:OptionsPanel x:Name="OptionsPanel" DataContext="{Binding Preview}" />
             </StackPanel>
 
-            <menu:PreparationPanel x:Name="PreparationPanel" DataContext="{Binding Preparation}" />
+            <!--  Menu bar: batch commands with their options; scrolls by mouse wheel, without a visible scroll bar  -->
+            <ScrollViewer
+                x:Name="MenuBarScrollViewer"
+                HorizontalScrollBarVisibility="Disabled"
+                VerticalScrollBarVisibility="Hidden">
+                <StackPanel x:Name="MenuBar" Style="{StaticResource MenuBarStyle}">
 
-            <menu:CleanOperationsPanel x:Name="CleanOperationsPanel" DataContext="{Binding CleanOperations}" />
+                    <!--  Copy parts: the parts list to the clipboard  -->
+                    <StackPanel x:Name="CopyPartsPanel" Style="{StaticResource MenuCommandPanelStyle}">
+                        <Button
+                            x:Name="CopyPartsButton"
+                            Command="{Binding CopyPartsListCommand}"
+                            Content="Copy parts"
+                            Style="{StaticResource CommandButtonStyle}" />
+                    </StackPanel>
 
-            <menu:SortToolsPanel x:Name="SortToolsPanel" DataContext="{Binding SortTools}" />
+                    <menu:PreparationPanel x:Name="PreparationPanel" DataContext="{Binding Preparation}" />
 
-            <menu:ReplaceXncPanel x:Name="ReplaceXncPanel" DataContext="{Binding SourcePart}" />
+                    <menu:CleanOperationsPanel x:Name="CleanOperationsPanel" DataContext="{Binding CleanOperations}" />
 
-            <menu:ConvertGroovesMillsPanel x:Name="ConvertGroovesMillsPanel" DataContext="{Binding GrooveMill}" />
+                    <menu:SortToolsPanel x:Name="SortToolsPanel" DataContext="{Binding SortTools}" />
 
-            <menu:ConvertBoresMillsPanel x:Name="ConvertBoresMillsPanel" DataContext="{Binding BoreMill}" />
+                    <menu:ReplaceXncPanel x:Name="ReplaceXncPanel" DataContext="{Binding SourcePart}" />
 
-            <menu:OffsetMillPathsPanel x:Name="OffsetMillPathsPanel" DataContext="{Binding MillOffset}" />
+                    <menu:ConvertGroovesMillsPanel x:Name="ConvertGroovesMillsPanel" DataContext="{Binding GrooveMill}" />
 
-            <menu:OptimizeMillOrderPanel x:Name="OptimizeMillOrderPanel" DataContext="{Binding MillOrder}" />
-        </StackPanel>
+                    <menu:ConvertBoresMillsPanel x:Name="ConvertBoresMillsPanel" DataContext="{Binding BoreMill}" />
+
+                    <menu:OffsetMillPathsPanel x:Name="OffsetMillPathsPanel" DataContext="{Binding MillOffset}" />
+
+                    <menu:OptimizeMillOrderPanel x:Name="OptimizeMillOrderPanel" DataContext="{Binding MillOrder}" />
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
 
         <!--  Project tabs: parts, products and materials  -->
         <TabControl

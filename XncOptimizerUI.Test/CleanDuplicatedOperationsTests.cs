@@ -45,8 +45,8 @@ namespace XncOptimizerUI.Test
             {
                 Assert.That(result, Is.True);
                 Assert.That(path, Does.EndWith("td-clean-duplicates_cln.project"));
-                Assert.That(log, Does.Contain("removed 7 doublicated (3 bore(s), 1 groove(s), 3 mill(s)), 1 tool(s) removed, unresolved 0, across 1 part(s)"));
-                Assert.That(log, Does.Contain("XNC id=10: removed doublicated <bf x=\"dx-32\" y=\"100\" dp=\"10\" name=\"Bore8_1\" />"));
+                Assert.That(log, Does.Contain("removed 7 duplicated (3 bore(s), 1 groove(s), 3 mill(s)), 1 tool(s) removed, unresolved 0, across 1 part(s)"));
+                Assert.That(log, Does.Contain("XNC id=10: removed duplicated <bf x=\"dx-32\" y=\"100\" dp=\"10\" name=\"Bore8_1\" />"));
                 Assert.That(log, Does.Not.Contain("(id=3)"));
 
                 Assert.That(program.Elements("bf").Select(b => $"{b.Attribute("x")!.Value}/{b.Attribute("dp")!.Value}"), Is.EqualTo(new[] { "968/10", "968/12", "-20/10" }));
@@ -68,10 +68,10 @@ namespace XncOptimizerUI.Test
             Assert.Multiple(() =>
             {
                 Assert.That(log, Does.Contain(
-                    "removed 2 outside (2 bore(s), 0 groove(s), 0 mill(s)), 6 doublicated (2 bore(s), 1 groove(s), 3 mill(s)), 1 tool(s) removed"));
+                    "removed 2 outside (2 bore(s), 0 groove(s), 0 mill(s)), 6 duplicated (2 bore(s), 1 groove(s), 3 mill(s)), 1 tool(s) removed"));
                 Assert.That(ReadProgram(path, "10").Elements("bf").Count(), Is.EqualTo(2));
                 Assert.That(XDocument.Load(path).Root!.Attribute("description")!.Value,
-                    Does.Contain("cleaned outside bores, grooves, mills; doublicated bores, grooves, mills"));
+                    Does.Contain("cleaned outside bores, grooves, mills; duplicated bores, grooves, mills"));
             });
         }
 
@@ -83,7 +83,7 @@ namespace XncOptimizerUI.Test
 
             Assert.Multiple(() =>
             {
-                Assert.That(log, Does.Contain("removed 1 doublicated (0 bore(s), 1 groove(s), 0 mill(s)), 0 tool(s) removed"));
+                Assert.That(log, Does.Contain("removed 1 duplicated (0 bore(s), 1 groove(s), 0 mill(s)), 0 tool(s) removed"));
                 Assert.That(program.Elements("bf").Count(), Is.EqualTo(5));
                 Assert.That(program.Elements("me").Count(), Is.EqualTo(3));
             });
@@ -97,7 +97,7 @@ namespace XncOptimizerUI.Test
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.False);
-                Assert.That(log, Does.Contain("No outside bores or doublicated bores, grooves, mills found (unresolved 0)."));
+                Assert.That(log, Does.Contain("No outside bores or duplicated bores, grooves, mills found (unresolved 0)."));
                 Assert.That(Directory.GetFiles(TempDirectory, "*_cln*.project"), Is.Empty);
             });
         }

@@ -56,6 +56,40 @@ namespace XncOptimizerUI.Test
             }
         }
 
+        [Test]
+        public void MenuBar_WindowTooLow_ScrollsBelowFixedHeaderWithoutScrollBar()
+        {
+            var window = ShowMainWindow(OpenProject("td-bores-displaying.project"));
+
+            try
+            {
+                var scrollViewer = (ScrollViewer)window.FindName("MenuBarScrollViewer");
+                var menuBar = (StackPanel)window.FindName("MenuBar");
+                var header = (StackPanel)window.FindName("MenuHeader");
+
+                window.Height = 500;
+                Pump();
+                var headerTop = header.TranslatePoint(default, window).Y;
+
+                scrollViewer.ScrollToBottom();
+                Pump();
+
+                Assert.Multiple(() =>
+                {
+                    Assert.That(scrollViewer.ComputedVerticalScrollBarVisibility, Is.Not.EqualTo(Visibility.Visible));
+                    Assert.That(scrollViewer.VerticalOffset, Is.GreaterThan(0).And.EqualTo(scrollViewer.ScrollableHeight));
+                    Assert.That(header.TranslatePoint(default, window).Y, Is.EqualTo(headerTop));
+                    Assert.That(header.IsAncestorOf((DependencyObject)window.FindName("FileOperationsPanel")), Is.True);
+                    Assert.That(header.IsAncestorOf((DependencyObject)window.FindName("OptionsPanel")), Is.True);
+                    Assert.That(menuBar.IsAncestorOf((DependencyObject)window.FindName("CleanOperationsPanel")), Is.True);
+                });
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+
         private static MainWindow ShowMainWindow(AppViewModel vm)
         {
             var window = new MainWindow(vm) { Left = -4000, ShowInTaskbar = false };

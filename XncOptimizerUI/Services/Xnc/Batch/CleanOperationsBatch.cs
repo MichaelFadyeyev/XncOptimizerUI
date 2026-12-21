@@ -52,7 +52,7 @@ namespace XncOptimizerUI.Services.Xnc.Batch
         private readonly IReadOnlyList<Pass> _passes = new Pass[]
         {
             new(CleanReason.Outside, "outside", outsideKinds & OperationKinds.All, OutsideOperationDetector.Find),
-            new(CleanReason.Duplicate, "doublicated", duplicatedKinds & OperationKinds.All, DuplicateOperationDetector.Find),
+            new(CleanReason.Duplicate, "duplicated", duplicatedKinds & OperationKinds.All, DuplicateOperationDetector.Find),
         }.Where(pass => pass.Kinds != OperationKinds.None).ToList();
 
         public string NoPartsMessage => "No parts selected for operations cleaning.";
@@ -121,7 +121,7 @@ namespace XncOptimizerUI.Services.Xnc.Batch
 
         private string NameOf(CleanReason reason) => _passes.First(pass => pass.Reason == reason).Name;
 
-        /// <summary>The selected passes with their kinds, e.g. <c>outside bores, mills; doublicated bores</c>.</summary>
+        /// <summary>The selected passes with their kinds, e.g. <c>outside bores, mills; duplicated bores</c>.</summary>
         private string DescribePasses(string separator) => string.Join(
             separator,
             _passes.Select(pass => $"{pass.Name} {string.Join(", ", KindNames.Where(k => pass.Kinds.HasFlag(k.Kind)).Select(k => k.Name))}"));
@@ -134,7 +134,7 @@ namespace XncOptimizerUI.Services.Xnc.Batch
             return removed.Segments.Count > 0 ? $"{element} + {removed.Segments.Count} segment(s)" : element;
         }
 
-        /// <summary>Counts per selected pass, e.g. <c>2 outside (1 bore(s), 0 groove(s), 1 mill(s)), 0 doublicated</c>.</summary>
+        /// <summary>Counts per selected pass, e.g. <c>2 outside (1 bore(s), 0 groove(s), 1 mill(s)), 0 duplicated</c>.</summary>
         private string DescribeCounts(IReadOnlyCollection<RemovedElement> removed) =>
             string.Join(", ", _passes.Select(pass => DescribeCounts(pass, removed.Where(r => r.Reason == pass.Reason).ToList())));
 
