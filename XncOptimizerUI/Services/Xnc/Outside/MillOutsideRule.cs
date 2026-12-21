@@ -38,12 +38,9 @@ namespace XncOptimizerUI.Services.Xnc.Outside
         /// <summary>A mill's programmed centre line in authored order, and how far the real shape may lie from it (an ellipse's chords).</summary>
         private sealed record CentreLine(IReadOnlyList<Primitive> Path, double ShapeError);
 
-        public OutsideOperationKinds Kind => OutsideOperationKinds.Mills;
+        public OperationKinds Kind => OperationKinds.Mills;
 
-        public IEnumerable<OutsideElement> Candidates(XElement program) =>
-            CollectMills(program).Select(m => new OutsideElement(m.Head, m.Segments, Kind));
-
-        public bool? IsOutside(OutsideElement candidate, PartVolume part, XncSymbolTable symbols, double toolDiameter)
+        public bool? IsOutside(ProgramElement candidate, PartVolume part, XncSymbolTable symbols, double toolDiameter)
         {
             var head = candidate.Element;
 
@@ -69,7 +66,7 @@ namespace XncOptimizerUI.Services.Xnc.Outside
 
         #region Centre lines
 
-        private static CentreLine? ContourCentreLine(OutsideElement mill, XncSymbolTable symbols) =>
+        private static CentreLine? ContourCentreLine(ProgramElement mill, XncSymbolTable symbols) =>
             mill.Segments.Count > 0 && ReadPath(EvalPoint(mill.Element, symbols), mill.Segments, symbols) is { Count: > 0 } path
                 ? new CentreLine(path, 0d)
                 : null;
@@ -112,9 +109,6 @@ namespace XncOptimizerUI.Services.Xnc.Outside
 
             return new CentreLine(path, MillShapeGeometry.EllipseChordSagitta(semiX, semiY, EllipseSegments));
         }
-
-        private static double ReadAngle(XElement head, XncSymbolTable symbols) =>
-            head.GetAValue() is { } angle ? Eval(angle, symbols) : 0d;
 
         #endregion
 

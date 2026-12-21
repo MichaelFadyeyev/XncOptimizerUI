@@ -20,7 +20,7 @@ Root `<project>` containing `<good typeId="product">` (finished product, holding
   - `IProjectReader` (`ReadBands`/`ReadSheets`/`ReadProducts`/`ReadParts`, `ReadXncPrograms`, `GetXncProgramsCount`, `GetPartsWithXncTurnDiscordance`) → `ProjectReader`; every read is self-contained (no read-order dependency, no caches).
   - `IProjectEditor` (`UpdatePart`, `RotatePart`, `UpdateBore`, `UpdateMachiningElement`, `UpdateVariable`, `DeleteMachiningElements`, `DeleteParts`; in place, the caller saves) → `ProjectEditor`, with `PartDeleter`, `PartUpdater` (also keeps joint size `jl`/`jw` and program `dx`/`dy` in step with `l`/`w`) and `Services/Xnc/XncProgramEdits.cs`; rotation geometry in `Services/Xnc/XncProgramRotator.cs`.
   - `IProjectRestructuring` (`GroupIdenticalElements`, `PrepForSplitAlongX`, `ReplaceXncPrograms`; saved as a new file) → `IdenticalPartsGrouper`, `SplitAlongXPreparer`, `XncProgramReplacer`.
-  - `IXncBatchOperations` (`ConvertGroovesAndMills`, `ConvertBoresAndMills`, `OptimizeMillTraversal`, `SortToolDeclarations`, `OffsetMillPaths`, `CleanOutsideOperations`) → `Services/Xnc/Batch/`: each an `IXncBatch<TStats>` spec (`GrooveMillBatch`, ...: per-program rewrite + log texts) run by `XncBatchRunner`, which rewrites every program before writing any back, logs each part and saves a suffixed file only when something changed. Rewrites: `Services/Xnc/Conversions/GrooveMillConverter.cs`, `BoreMillConverter.cs` (shared `ConversionContext`, `ConversionTools`), `Services/Xnc/MillTraversalOptimizer.cs`, `XncToolDeclarationSorter.cs`, `MillPathOffsetter.cs` (+ `Geometry/ContourOffsetGeometry.cs`), `Outside/OutsideOperationDetector.cs` (one `IOutsideRule` per kind: `BoreOutsideRule`, `GrooveOutsideRule`, `MillOutsideRule`).
+  - `IXncBatchOperations` (`ConvertGroovesAndMills`, `ConvertBoresAndMills`, `OptimizeMillTraversal`, `SortToolDeclarations`, `OffsetMillPaths`, `CleanOperations`) → `Services/Xnc/Batch/`: each an `IXncBatch<TStats>` spec (`GrooveMillBatch`, ...: per-program rewrite + log texts) run by `XncBatchRunner`, which rewrites every program before writing any back, logs each part and saves a suffixed file only when something changed. Rewrites: `Services/Xnc/Conversions/GrooveMillConverter.cs`, `BoreMillConverter.cs` (shared `ConversionContext`, `ConversionTools`), `Services/Xnc/MillTraversalOptimizer.cs`, `XncToolDeclarationSorter.cs`, `MillPathOffsetter.cs` (+ `Geometry/ContourOffsetGeometry.cs`), `Outside/OutsideOperationDetector.cs` (one `IOutsideRule` per kind: `BoreOutsideRule`, `GrooveOutsideRule`, `MillOutsideRule`), `Duplicates/DuplicateOperationDetector.cs` (one `IDuplicateRule` per kind); both detectors enumerate `ProgramElement`s, resolve `tool.dia` through `ProgramElementSymbols` and return `DetectedElements`.
 - **`OperationResult`** (`Contracts/OperationResult.cs`) — every operation returns `Changed` + log entries (built with `Services/OperationLog`); `LogText` feeds the log box (highlighted entries after `***`), `MessageText` the warning dialog when nothing changed.
 - **XNC program helpers (`Services/Xnc/`)** — `XncProgramText` is the one decode/encode path of the escaped `program` attribute (keeps the `<?xml ...?>` declaration); `XncTags` element names (use them, not tag literals); `XncToolKinds` tool prefixes (`Bore`/`Cut`/`Mill`). Shared by the reader, the rewriters, the detector and the sorter: `XncAttributeParsing` (plain attribute values: `RequireDouble`, `RequireDimension`, `ParseInt`/`ParseBool`, `ParsePositionCode`, `IsClockwise`, `ArrayCount`, `ToolDiameter`/`ReadToolDiameters`), `XncSymbols` (`SeedProgramSymbols`/`DimensionSymbols`/`ProgramSymbols`/`SymbolsBefore`, the one `Eval` wrapper, `EvalPoint`, `ExpressionAttributes`, `RenameIdentifier`/`ReferencesIdentifier`), `XncNumberFormat` (`FormatNumber`/`SetNumber` for writing recalculated values); mill discovery and contour centre-line reading (`CollectMills`, `ReadPath`) in `XncMillElements.cs`. Pure geometry lives in `Services/Xnc/Geometry/` (namespace `...Services.Xnc.Geometry`): `Vec2` (the one point type; `XncPoint.ToVec2()` converts the read-only model point), `Primitive`/`OffsetLayout`, `PlanarGeometry` (`Tolerance`, intersections, `ArcCentreFromChord`, `DistanceToSegment`), `Box` (axis-aligned box, segment distance, separating-axis test), `ChordPath` (arc flattening, even-odd containment), `ContourOffsetGeometry`, and `MillShapeGeometry` (`<mr>`/`<me>` centre lines: `RoundedRectangle`, `Circle`, `EllipseChords`, `Place`, shared with the preview's `MillPreviewGeometry`). Program parsing for display: `XncProgramReader.cs` (one `Parse*` per element, dispatched by tag) + `XncExpressionEvaluator.cs` + `XncSymbolTable.cs` (see [[project-file-processing-skill]]).
 - **`IConfigService`**, **`IDialogService`** — injected abstractions (formerly static/modal classes), replacing the old `ConfigService` static methods and direct `MessageBox`/`SaveFileDialog` calls with testable dependencies. `IDialogService.Confirm` is a Yes/No question (No is the default button).
@@ -35,14 +35,14 @@ Root `<project>` containing `<good typeId="product">` (finished product, holding
   - `ActivityLog` (`Log.Text`, the log box), `ProjectWorkspace` (open file `FullPath`/`IsOpen`, `Open`/`Reopen`/`SaveAs`/`ReadItems`/`Close`), `PartEditSaver` (saves grid and program edits in place, timestamps from `TimeProvider`).
   - `Parts/ProjectCatalogVM` (`Bands`/`BandOptions`/`Sheets`/`Products`), `Parts/PartsListVM` (all/shown/checked parts, `SelectedPart` with auto-save on change, `CheckedCount`, Check all/Uncheck all, `DeleteChecked`; raises `SelectedPartChanged` and `RevealRequested`), `Parts/PartsFilterVM` (name + range filter; `SuspendFilter()` scope while resetting).
   - `Machining/SelectedPartMachiningVM` (program tables, `Checked*` sets, `ProgramsText`, `Programs`, in-cell bore/groove/mill/variable edits, `DeleteSelected*` commands; raises `ProgramsRead`), `Preview/PartPreviewVM` (display size, turn, sheet thickness, `Rotation`/`CanRotate`, `NeverFlipTclOnTurn`).
-  - `Panels/`: `SourcePartVM`, `PreparationPanelVM` (+ `LabelsVM`), `CleanOutsidePanelVM`, `SortToolsPanelVM`, `GrooveMillPanelVM`, `BoreMillPanelVM`, `MillOffsetPanelVM`, `MillOrderPanelVM` — each holds its options and command and runs it through `BatchCommandRunner` (no-file guard, extra checks, parts selector, log, warn when unchanged, otherwise `ProjectWorkspace.Reopen`).
+  - `Panels/`: `SourcePartVM`, `PreparationPanelVM` (+ `LabelsVM`), `CleanOperationsPanelVM`, `SortToolsPanelVM`, `GrooveMillPanelVM`, `BoreMillPanelVM`, `MillOffsetPanelVM`, `MillOrderPanelVM` — each holds its options and command and runs it through `BatchCommandRunner` (no-file guard, extra checks, parts selector, log, warn when unchanged, otherwise `ProjectWorkspace.Reopen`).
 
 ## Configuration & testing
 
 - **`Services/ConfigService.cs`** + **`Configuration/AppOptions.cs`** — persists user settings as JSON at `%AppData%\XncOptimizerUI\configuration.json`: `SawWidth` (kerf width, default 4.0), `LabelsToProcess` (text labels for filtering, default `["поріз.2х40"]`), `MillingToolDiams` (default `[6, 10, 20]`), `NeverFlipTclOnTurn` (part rotation keeps edge-groove `c` like GibLab, default `false`, bound to the checkbox in the left-menu "Options" group), and the remembered last-selected label. `GroovingToolWidths` (default `[2.8, 3.2]`): the first one is the mills → grooves cutter.
 - **`App.xaml.cs`** — DI composition root using `Microsoft.Extensions.DependencyInjection`; `AddProjectServices` registers one `ProjectDocument` and every project-service role over it plus `ProjectServices`; `IConfigService` → `ConfigService`, `IDialogService` → `DialogService`, injects `TimeProvider`; `AddViewModels` registers the view models. `ServiceRegistrationTests` builds the registrations with `ValidateOnBuild`.
 - **`XncOptimizerUI.Test`** — NUnit + NSubstitute test project, one fixture per class under test (`<Class>Tests`):
-  - **Project services on fixture copies** derive from `ProjectServicesTestBase` (real services via `TestProject.Create`, frozen clock, config stub, `OpenAndRead`, `ReadSavedProgram`; results appended with `.Into(ref log)`): `ProjectReaderTests`, `PartUpdaterTests`, `IdenticalPartsGrouperTests`, `SplitAlongXPreparerTests`, `XncProgramReplacerTests`, `XncProgramEditsTests` (bore, groove/mill and variable edits), `PartDeleterTests`, `GrooveMillConverterTests`, `BoreMillConverterTests`, `MillTraversalOptimizerTests`, `MillPathOffsetterTests`, `ToolSortBatchTests`; also `CleanOutsideOperationsTests`, `PartRotationTests`.
+  - **Project services on fixture copies** derive from `ProjectServicesTestBase` (real services via `TestProject.Create`, frozen clock, config stub, `OpenAndRead`, `ReadSavedProgram`; results appended with `.Into(ref log)`): `ProjectReaderTests`, `PartUpdaterTests`, `IdenticalPartsGrouperTests`, `SplitAlongXPreparerTests`, `XncProgramReplacerTests`, `XncProgramEditsTests` (bore, groove/mill and variable edits), `PartDeleterTests`, `GrooveMillConverterTests`, `BoreMillConverterTests`, `MillTraversalOptimizerTests`, `MillPathOffsetterTests`, `ToolSortBatchTests`; also `CleanOutsideOperationsTests`, `CleanDuplicatedOperationsTests`, `PartRotationTests`.
   - **View models** derive from `AppViewModelTestBase` (`CreateViewModel` builds the app's view models over `Fakes/ProjectServicesStub`, `SeedTwoParts`, `AssertNotReloadedAfter`): `AppViewModelTests` (shell: title, open/close, parts list export), `PartsListVMTests`, `PartsFilterVMTests`, `PartEditSaverTests`, `SelectedPartMachiningVMTests`, `PartPreviewVMTests`, `LabelsVMTests`, `BatchCommandRunnerTests`, one `<Panel>VMTests` per menu panel; plus `PartVMTests`, `BoreRowVMTests`, `VariableRowVMTests`, `MachiningRowVMsTests`, `MachiningDisplayTests`.
   - **`Fakes/ProjectServicesStub`** is one NSubstitute substitute for all five service roles: the reader returns its data properties, operations report a change with `ResultMessage` until configured otherwise (`Project.Batch.SortToolDeclarations(default!).ReturnsForAnyArgs(_ => Project.Result(changed: false))`), `Calls` lists every role's calls in order, arguments are checked with `Received(1)` and the `PartsWithIds` matchers. `Fakes/FakeTimeProvider` freezes the clock.
   - **Unit tests** of pure helpers: `ConfigServiceTests`, `XncProgramReaderTests`, `XncExpressionEvaluatorTests`, `MachiningExpressionTests`, `NumericExpressionTests`, `XncVariableRulesTests`, `XncAttributeParsingTests`, `XncSymbolsTests`, `XncNumberFormatTests`, `XncToolDeclarationSorterTests`, `PlanarGeometryTests`, preview geometry and renderers (`PartPreviewLayoutTests`, `OverlayShapeSinkTests`, `OffsetStripTests` incl. `ToolPositionOffset`, `MillPreviewGeometryTests`, `MillPreviewRendererTests`, `BorePreviewRendererTests`, `EdgeBandSymbolsTests` incl. band-symbol placement), `BandCaptionConverterTests`, `ServiceRegistrationTests`.
@@ -186,11 +186,14 @@ and counted as ignored. Nothing offset ⇒ returns `false`, saves nothing. Outpu
 `_off.project` with collision numbering and an audit description.
 `IXncBatchOperations.OffsetMillPaths(IList<Part> parts, double offset, MillOffsetSide side, MillPathKinds kinds)`.
 
-**Clean operations (remove outside operations)** — the "Clean operations" panel right under the
-Preparation panel (button, "Clean outside:" label, "Bores" / "Grooves" / "Mills" checkboxes, all on
-by default - `CleanOutsidePanelVM.CleanOutsideBores`/`Grooves`/`Mills`, not persisted) removes, from the
-**checked** parts or from **every part of the project when none is checked** (the filter is
-ignored), each XNC element of the selected kinds that lies outside the part volume
+**Clean operations (remove outside and duplicated operations)** — the "Clean operations" panel right
+under the Preparation panel (button, "Outside:" and "Doublicated:" labels - spelling chosen by the
+user, also used in the log - each with "Bores" / "Grooves" / "Mills" checkboxes, all on by default -
+`CleanOperationsPanelVM.CleanOutside*`/`CleanDuplicated*`, not persisted) works on the **checked**
+parts or on **every part of the project when none is checked** (the filter is ignored).
+`CleanOperationsBatch` runs the outside pass first, then the duplicate pass on what is left.
+
+*Outside pass:* removes each XNC element of the selected kinds that lies outside the part volume
 `[0, dx] x [0, dy] x [0, dz]` and never intersects it (touching a face counts as outside).
 Geometry (`Services/Xnc/Outside/`: `OutsideOperationDetector` + `BoreOutsideRule`/`GrooveOutsideRule`/`MillOutsideRule`, raw program frame): bores are judged by their
 centre only (confirmed with the user - outside when the centre is outside the contour, whatever the
@@ -207,14 +210,28 @@ outline; sides as the preview places them; Ø around the centre line if the shif
 mill on a part side with its tool on the outer side is outside; arcs/ellipses are flattened to
 chords and the chord error is added.
 Elements with `dp <= 0` are kept; elements that don't resolve (unknown tool, bad expression,
-degenerate shape, edge-bore array) are kept and counted as "unresolved". A removed `<ms>` takes its
-segments along; tools left unreferenced are dropped (`RemoveUnreferencedTools`). Every removed element
-is logged as authored (`Clean: "part" (id=…), XNC id=…: removed <bf x="-5" … /> [+ N segment(s)]`),
-then a per-part and a total summary. Nothing removed ⇒ returns `false`, saves nothing. Output is
-`_cln.project` with collision numbering and an audit description. `countBore` is not recalculated
-(like the other conversions). Lead-in/out moves (`in`/`out`/`sxy`) are not modelled.
-`IXncBatchOperations.CleanOutsideOperations(IList<Part> parts, OutsideOperationKinds kinds)`;
-covered by `CleanOutsideOperationsTests` on `TestData/td-clean-outside.project` and `CleanOutsidePanelVMTests`.
+degenerate shape, edge-bore array) are kept and counted as "unresolved". Lead-in/out moves
+(`in`/`out`/`sxy`) are not modelled.
+
+*Duplicate pass* (`Services/Xnc/Duplicates/`: `DuplicateOperationDetector` + `BoreDuplicateRule`/
+`GrooveDuplicateRule`/`MillDuplicateRule`): within one program, removes each element whose
+`CutSignature` equals that of an earlier kept one; values are compared after evaluating expressions,
+within `PlanarGeometry.Tolerance`. Tool diameter and depth count, tool name and `comment` don't.
+Bores: surface, centre (`m="true"` = `dz/2`), depth, array `ac`/`as`/`av`. Grooves: plane, ends, `t`,
+`dp`, `z`, `c`; a reversed groove matches when centred, or on the face when `c` is swapped too.
+Mills: same type, shape, depths and tool side, contours with the same segments in the same order;
+`in`/`out`/`sxy` are ignored, and `fwd` except where it decides the side of `c="1"`/`"2"`
+(`<mr>`/`<me>` and open contours). Unresolvable elements are kept and counted as "unresolved".
+
+A removed `<ms>` takes its segments along; tools left unreferenced are dropped
+(`ConversionTools.RemoveUnreferenced`). Every removed element is logged as authored with its reason
+(`Clean: "part" (id=…), XNC id=…: removed outside <bf x="-5" … /> [+ N segment(s)]`), then a per-part
+and a total summary. Nothing removed ⇒ returns `false`, saves nothing. Output is `_cln.project` with
+collision numbering and an audit description. `countBore` is not recalculated (like the other
+conversions).
+`IXncBatchOperations.CleanOperations(IList<Part> parts, OperationKinds outsideKinds, OperationKinds duplicatedKinds)`;
+covered by `CleanOutsideOperationsTests` (`td-clean-outside.project`), `CleanDuplicatedOperationsTests`
+(`td-clean-duplicates.project`), `DuplicateOperationDetectorTests` and `CleanOperationsPanelVMTests`.
 
 **Prep for split along X** — two variants (same core algorithm): (1) hardcoded text label `"_поріз.2х40мм"` (button 1), (2) user-selected label from config (button 2). Algorithm: double width by `2× + SawWidth` (`w`, `cw` and `dw` all become the new width; `jw` = new width − the part's banding shrink `w − jw`), halve count rounding up, double/mirror the drill program's bores. Saw-kerf width is configurable via `ConfigService.SawWidth` (injected, default 4.0). The part's XNC operations are found by part id; saved as `_spl.project` (`SplitAlongXPreparer`). Like every menu command that saves a new file, it runs with the selection released first (`BatchCommandRunner`), so reopening the result cannot save the selected part's stale view model over it.
 

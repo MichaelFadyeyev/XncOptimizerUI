@@ -11,7 +11,8 @@ namespace XncOptimizerUI.Services.Xnc
     /// Finds the mills (<c>&lt;ms&gt;</c> contours with their segments, <c>&lt;mr&gt;</c>,
     /// <c>&lt;me&gt;</c>) of one decoded XNC <c>&lt;program&gt;</c> and reads a contour's centre line
     /// as <see cref="Primitive"/>s. Shared by the program rewriters that work on mills
-    /// (<see cref="MillPathOffsetter"/>, <see cref="Outside.OutsideOperationDetector"/>).
+    /// (<see cref="MillPathOffsetter"/>, <see cref="Outside.OutsideOperationDetector"/>,
+    /// <see cref="Duplicates.DuplicateOperationDetector"/>).
     /// </summary>
     internal static class XncMillElements
     {
@@ -38,6 +39,10 @@ namespace XncOptimizerUI.Services.Xnc
 
         /// <summary>The mill's <c>fwd</c>; absent or unparseable reads as <c>true</c>.</summary>
         internal static bool ReadForward(XElement head) => !bool.TryParse(head.GetFwdValue(), out var forward) || forward;
+
+        /// <summary>The rotation <c>a</c> of an <c>&lt;mr&gt;</c>/<c>&lt;me&gt;</c> in degrees; absent = 0.</summary>
+        internal static double ReadAngle(XElement head, XncSymbolTable symbols) =>
+            head.GetAValue() is { } angle ? Eval(angle, symbols) : 0d;
 
         /// <summary>
         /// The centre line of a contour from <paramref name="entry"/> through its segments, in authored

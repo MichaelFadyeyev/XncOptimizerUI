@@ -38,6 +38,9 @@ namespace XncOptimizerUI.Services.Xnc
                 ? (ToolPosition)code
                 : ToolPosition.Center;
 
+        /// <summary>The groove plane <c>p</c> (absent = 0, the face), or <c>null</c> when it is not an integer.</summary>
+        public static int? ParsePlane(string? raw) => raw is null ? 0 : TryParseInt(raw);
+
         /// <summary>An arc's <c>dir</c>: <c>true</c> is a clockwise sweep; absent or anything else is counter-clockwise.</summary>
         public static bool IsClockwise(XElement arc) => ParseBool(arc.GetDirValue(), false);
 

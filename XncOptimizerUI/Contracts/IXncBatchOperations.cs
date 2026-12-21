@@ -49,10 +49,12 @@ namespace XncOptimizerUI.Contracts
         OperationResult OffsetMillPaths(IList<Part> parts, double offset, MillOffsetSide side, MillPathKinds kinds);
 
         /// <summary>
-        /// Removes the elements of the selected <paramref name="kinds"/> lying outside the part (see
-        /// <see cref="Services.Xnc.Outside.OutsideOperationDetector"/>) and the tools no longer used; every removed
-        /// element is logged. Saved with the <c>_cln</c> suffix.
+        /// Removes the elements of <paramref name="outsideKinds"/> lying outside the part (see
+        /// <see cref="Services.Xnc.Outside.OutsideOperationDetector"/>), then the elements of
+        /// <paramref name="duplicatedKinds"/> repeating an earlier one of the same program (see
+        /// <see cref="Services.Xnc.Duplicates.DuplicateOperationDetector"/>), and the tools no longer used;
+        /// every removed element is logged. Saved with the <c>_cln</c> suffix.
         /// </summary>
-        OperationResult CleanOutsideOperations(IList<Part> parts, OutsideOperationKinds kinds);
+        OperationResult CleanOperations(IList<Part> parts, OperationKinds outsideKinds, OperationKinds duplicatedKinds);
     }
 }

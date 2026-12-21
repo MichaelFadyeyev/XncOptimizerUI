@@ -1,11 +1,11 @@
 namespace XncOptimizerUI.MVVM.Models.Xnc
 {
     /// <summary>
-    /// Which machining elements "Clean operations" removes when they lie outside the part (see
-    /// <c>IProjectService.CleanOutsideOperations</c>).
+    /// Kinds of machining elements, e.g. those "Clean operations" removes (see
+    /// <c>IXncBatchOperations.CleanOperations</c>).
     /// </summary>
     [Flags]
-    public enum OutsideOperationKinds
+    public enum OperationKinds
     {
         None = 0,
 

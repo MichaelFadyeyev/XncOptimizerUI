@@ -70,7 +70,7 @@ leaves the document untouched), logs each part, and saves nothing when nothing c
 | `OptimizeMillTraversal(IList<Part> parts)` | `MillTraversalOptimizer.cs`: greedy nearest-neighbour re-sequence of straight axis-parallel passes; `*_mo.project` |
 | `SortToolDeclarations(IList<Part> parts)` | `XncToolDeclarationSorter.cs`; `*_to.project` |
 | `OffsetMillPaths(IList<Part> parts, double offset, MillOffsetSide side, MillPathKinds kinds)` | `MillPathOffsetter.cs`; `*_off.project` |
-| `CleanOutsideOperations(IList<Part> parts, OutsideOperationKinds kinds)` | `Outside/OutsideOperationDetector.cs` (`BoreOutsideRule`, `GrooveOutsideRule`, `MillOutsideRule`); `*_cln.project` |
+| `CleanOperations(IList<Part> parts, OperationKinds outsideKinds, OperationKinds duplicatedKinds)` | `Outside/OutsideOperationDetector.cs` (`BoreOutsideRule`, `GrooveOutsideRule`, `MillOutsideRule`), then `Duplicates/DuplicateOperationDetector.cs` (`BoreDuplicateRule`, `GrooveDuplicateRule`, `MillDuplicateRule`); `*_cln.project` |
 
 Program text is always read and written through `Services/Xnc/XncProgramText.cs` (keeps the
 `<?xml ...?>` declaration). Element names: `Services/Xnc/XncTags.cs`; tool name prefixes

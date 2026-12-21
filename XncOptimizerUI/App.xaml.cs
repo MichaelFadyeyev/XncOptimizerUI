@@ -91,7 +91,7 @@ namespace XncOptimizerUI
             services.AddSingleton<LabelsVM>();
             services.AddSingleton<SourcePartVM>();
             services.AddSingleton<PreparationPanelVM>();
-            services.AddSingleton<CleanOutsidePanelVM>();
+            services.AddSingleton<CleanOperationsPanelVM>();
             services.AddSingleton<SortToolsPanelVM>();
             services.AddSingleton<GrooveMillPanelVM>();
             services.AddSingleton<BoreMillPanelVM>();

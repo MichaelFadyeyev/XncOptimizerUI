@@ -3,6 +3,7 @@ using XncOptimizerUI.Extensions;
 using XncOptimizerUI.MVVM.Models.Xnc;
 using XncOptimizerUI.Services.Xnc.Geometry;
 using static XncOptimizerUI.Services.Xnc.XncAttributeParsing;
+using static XncOptimizerUI.Services.Xnc.XncBoreElements;
 using static XncOptimizerUI.Services.Xnc.XncSymbols;
 
 namespace XncOptimizerUI.Services.Xnc.Outside
@@ -20,14 +21,9 @@ namespace XncOptimizerUI.Services.Xnc.Outside
     /// </summary>
     internal sealed class BoreOutsideRule : IOutsideRule
     {
-        public OutsideOperationKinds Kind => OutsideOperationKinds.Bores;
+        public OperationKinds Kind => OperationKinds.Bores;
 
-        public IEnumerable<OutsideElement> Candidates(XElement program) =>
-            program.Elements()
-                .Where(e => XncTags.IsBore(e.Name.LocalName))
-                .Select(e => new OutsideElement(e, [], Kind));
-
-        public bool? IsOutside(OutsideElement candidate, PartVolume part, XncSymbolTable symbols, double toolDiameter)
+        public bool? IsOutside(ProgramElement candidate, PartVolume part, XncSymbolTable symbols, double toolDiameter)
         {
             var bore = candidate.Element;
 
@@ -48,13 +44,9 @@ namespace XncOptimizerUI.Services.Xnc.Outside
                 return null; // the step direction of an edge-bore array is unknown
             }
 
-            var z = ParseBool(bore.GetMValue(), false)
-                ? part.Dz / 2d
-                : Eval(bore.GetZValue(), symbols);
+            var edgeLength = bore.Name.LocalName is XncTags.LeftBore or XncTags.RightBore ? part.Dy : part.Dx;
 
-            return bore.Name.LocalName is XncTags.LeftBore or XncTags.RightBore
-                ? IsCentreOutside(new Vec2(Eval(bore.GetYValue(), symbols), z), Box.Of(part.Dy, part.Dz))
-                : IsCentreOutside(new Vec2(Eval(bore.GetXValue(), symbols), z), Box.Of(part.Dx, part.Dz));
+            return IsCentreOutside(EdgeCentre(bore, part.Dz, symbols), Box.Of(edgeLength, part.Dz));
         }
 
         /// <summary>Every hole of a face bore: <c>ac</c> holes <c>as</c> apart along X, or along Y for <c>av="true"</c>.</summary>
@@ -72,8 +64,8 @@ namespace XncOptimizerUI.Services.Xnc.Outside
                 return [first];
             }
 
-            var step = Eval(bore.Attribute("as")?.Value, symbols);
-            var direction = ParseBool(bore.GetAvValue(), false) ? new Vec2(0d, 1d) : new Vec2(1d, 0d);
+            var step = ArrayStep(bore, symbols);
+            var direction = IsVerticalArray(bore) ? new Vec2(0d, 1d) : new Vec2(1d, 0d);
 
             return Enumerable.Range(0, holes).Select(i => first + (direction * (step * i))).ToList();
         }

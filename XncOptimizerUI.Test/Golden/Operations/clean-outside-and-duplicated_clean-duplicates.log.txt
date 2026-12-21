@@ -1,0 +1,15 @@
+result: True
+output: td-clean-duplicates_cln.project
+---
+Clean: "duplicates" (id=2), XNC id=10: removed outside <bf x="-20" y="50" dp="10" name="Bore8" />
+Clean: "duplicates" (id=2), XNC id=10: removed outside <bf x="-20" y="50" dp="10" name="Bore8" />
+Clean: "duplicates" (id=2), XNC id=10: removed doublicated <bf x="dx-32" y="100" dp="10" name="Bore8_1" />
+Clean: "duplicates" (id=2), XNC id=10: removed doublicated <bl y="300" m="true" dp="20" name="Bore8" />
+Clean: "duplicates" (id=2), XNC id=10: removed doublicated <gr x1="900" y1="200" x2="100" y2="200" dp="5" t="4" c="2" p="0" name="Cut4" />
+Clean: "duplicates" (id=2), XNC id=10: removed doublicated <ms x="200" y="300" dp="5" in="1" out="0" fwd="true" c="0" name="Mill10" /> + 2 segment(s)
+Clean: "duplicates" (id=2), XNC id=10: removed doublicated <mr x="600" y="300" dp="5" in="0" out="1" fwd="true" l="80" w="40" a="180" r="0" c="3" name="Mill10" />
+Clean: "duplicates" (id=2), XNC id=10: removed doublicated <me x="800" y="400" dp="5" in="0" out="1" fwd="false" l="50" w="30" a="0" c="2" name="Mill10" />
+Clean: "duplicates" (id=2): removed 2 outside (2 bore(s), 0 groove(s), 0 mill(s)), 6 doublicated (2 bore(s), 1 groove(s), 3 mill(s)), 1 tool(s) removed, 0 unresolved
+***
+Operations cleaning complete: removed 2 outside (2 bore(s), 0 groove(s), 0 mill(s)), 6 doublicated (2 bore(s), 1 groove(s), 3 mill(s)), 1 tool(s) removed, unresolved 0, across 1 part(s). Stored to: <temp>\td-clean-duplicates_cln.project
+

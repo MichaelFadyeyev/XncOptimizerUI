@@ -5,26 +5,27 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewmodels="clr-namespace:XncOptimizerUI.MVVM.ViewModels.Panels"
-    d:DataContext="{d:DesignInstance Type=viewmodels:CleanOutsidePanelVM,
+    d:DataContext="{d:DesignInstance Type=viewmodels:CleanOperationsPanelVM,
                                      IsDesignTimeCreatable=False}"
     mc:Ignorable="d">
 
-    <!--  Clean operations: removes bores / grooves / mills lying outside the part (checked parts, or all when none is checked)  -->
+    <!--  Clean operations: removes bores / grooves / mills lying outside the part or repeating another one (checked parts, or all when none is checked)  -->
     <Border x:Name="CleanOperationsBorder" Style="{StaticResource MenuGroupBorderStyle}">
         <StackPanel x:Name="CleanOperationsStack">
             <Button
                 x:Name="CleanOperationsButton"
-                Command="{Binding CleanOutsideOperationsCommand}"
+                Command="{Binding CleanOperationsCommand}"
                 Content="Clean operations"
                 Style="{StaticResource CommandButtonStyle}"
-                ToolTip="Remove operations lying outside the part from the checked parts (all parts when none is checked)" />
+                ToolTip="Remove outside and doublicated operations from the checked parts (all parts when none is checked)" />
 
             <Label
                 x:Name="CleanOutsideLabel"
-                Content="Clean outside:"
-                Style="{StaticResource MenuCaptionLabelStyle}" />
+                Content="Outside:"
+                Style="{StaticResource MenuCaptionLabelStyle}"
+                ToolTip="Operations lying outside the part" />
 
-            <!--  Operation types to clean  -->
+            <!--  Operation types to clean when they lie outside the part  -->
             <StackPanel x:Name="CleanOutsideKindsStack" Orientation="Horizontal">
                 <CheckBox
                     x:Name="CleanOutsideBoresCheckBox"
@@ -44,6 +45,36 @@
                     Margin="8,0,0,0"
                     Content="Mills"
                     IsChecked="{Binding CleanOutsideMills}"
+                    Style="{StaticResource MenuCheckBoxStyle}"
+                    ToolTip="Milling contours, rectangles (&lt;mr&gt;) and ellipses (&lt;me&gt;)" />
+            </StackPanel>
+
+            <Label
+                x:Name="CleanDuplicatedLabel"
+                Content="Doublicated:"
+                Style="{StaticResource MenuCaptionLabelStyle}"
+                ToolTip="Operations with the same coordinates and sizes as an earlier one; the first one stays" />
+
+            <!--  Operation types to clean when they repeat an earlier one  -->
+            <StackPanel x:Name="CleanDuplicatedKindsStack" Orientation="Horizontal">
+                <CheckBox
+                    x:Name="CleanDuplicatedBoresCheckBox"
+                    Content="Bores"
+                    IsChecked="{Binding CleanDuplicatedBores}"
+                    Style="{StaticResource MenuCheckBoxStyle}" />
+
+                <CheckBox
+                    x:Name="CleanDuplicatedGroovesCheckBox"
+                    Margin="8,0,0,0"
+                    Content="Grooves"
+                    IsChecked="{Binding CleanDuplicatedGrooves}"
+                    Style="{StaticResource MenuCheckBoxStyle}" />
+
+                <CheckBox
+                    x:Name="CleanDuplicatedMillsCheckBox"
+                    Margin="8,0,0,0"
+                    Content="Mills"
+                    IsChecked="{Binding CleanDuplicatedMills}"
                     Style="{StaticResource MenuCheckBoxStyle}"
                     ToolTip="Milling contours, rectangles (&lt;mr&gt;) and ellipses (&lt;me&gt;)" />
             </StackPanel>

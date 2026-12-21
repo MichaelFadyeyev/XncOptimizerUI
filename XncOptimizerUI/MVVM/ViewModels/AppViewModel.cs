@@ -35,7 +35,7 @@ namespace XncOptimizerUI.MVVM.ViewModels
             PartPreviewVM preview,
             SourcePartVM sourcePart,
             PreparationPanelVM preparation,
-            CleanOutsidePanelVM cleanOutside,
+            CleanOperationsPanelVM cleanOperations,
             SortToolsPanelVM sortTools,
             GrooveMillPanelVM grooveMill,
             BoreMillPanelVM boreMill,
@@ -55,7 +55,7 @@ namespace XncOptimizerUI.MVVM.ViewModels
             Preview = preview;
             SourcePart = sourcePart;
             Preparation = preparation;
-            CleanOutside = cleanOutside;
+            CleanOperations = cleanOperations;
             SortTools = sortTools;
             GrooveMill = grooveMill;
             BoreMill = boreMill;
@@ -87,7 +87,7 @@ namespace XncOptimizerUI.MVVM.ViewModels
 
         public PreparationPanelVM Preparation { get; }
 
-        public CleanOutsidePanelVM CleanOutside { get; }
+        public CleanOperationsPanelVM CleanOperations { get; }
 
         public SortToolsPanelVM SortTools { get; }
 

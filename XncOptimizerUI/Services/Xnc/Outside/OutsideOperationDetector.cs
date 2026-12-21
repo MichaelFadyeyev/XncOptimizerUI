@@ -1,5 +1,4 @@
 using System.Xml.Linq;
-using XncOptimizerUI.Extensions;
 using XncOptimizerUI.MVVM.Models.Xnc;
 using static XncOptimizerUI.Services.Xnc.XncAttributeParsing;
 
@@ -12,14 +11,11 @@ namespace XncOptimizerUI.Services.Xnc.Outside
     /// kind has its rule (raw program frame, Y-down): <see cref="BoreOutsideRule"/>,
     /// <see cref="GrooveOutsideRule"/>, <see cref="MillOutsideRule"/>.
     /// <para>An element whose values do not resolve (unknown tool, unresolvable expression,
-    /// degenerate geometry) is never reported as outside; it is counted as unresolved.</para>
+    /// degenerate geometry) is never reported as outside; it is returned as unresolved.</para>
     /// </summary>
     internal static class OutsideOperationDetector
     {
         private static readonly IOutsideRule[] Rules = [new BoreOutsideRule(), new GrooveOutsideRule(), new MillOutsideRule()];
-
-        /// <summary>Elements of the selected kinds found outside, and how many could not be checked.</summary>
-        internal sealed record Result(IReadOnlyList<OutsideElement> Outside, int Unresolved);
 
         private enum Verdict
         {
@@ -29,10 +25,9 @@ namespace XncOptimizerUI.Services.Xnc.Outside
         }
 
         /// <summary>Checks every element of <paramref name="program"/> whose kind is in <paramref name="kinds"/>.</summary>
-        public static Result Find(XElement program, OutsideOperationKinds kinds)
+        public static DetectedElements Find(XElement program, OperationKinds kinds)
         {
-            var symbols = XncSymbols.SeedProgramSymbols(program);
-            var tools = ReadToolDiameters(program);
+            var symbols = new ProgramElementSymbols(program);
             var part = new PartVolume(
                 RequireDimension(program, "dx"),
                 RequireDimension(program, "dy"),
@@ -40,31 +35,25 @@ namespace XncOptimizerUI.Services.Xnc.Outside
 
             var verdicts = Rules
                 .Where(rule => kinds.HasFlag(rule.Kind))
-                .SelectMany(rule => rule.Candidates(program).Select(candidate => (Rule: rule, Candidate: candidate)))
-                .Select(c => (c.Candidate, Verdict: Judge(c.Rule, c.Candidate, part, symbols, tools)))
+                .SelectMany(rule => ProgramElement.OfKind(program, rule.Kind)
+                    .Select(element => (Element: element, Verdict: Judge(rule, element, part, symbols))))
                 .ToList();
 
-            return new Result(
-                verdicts.Where(v => v.Verdict == Verdict.Outside).Select(v => v.Candidate).ToList(),
-                verdicts.Count(v => v.Verdict == Verdict.Unresolved));
+            return new DetectedElements(
+                verdicts.Where(v => v.Verdict == Verdict.Outside).Select(v => v.Element).ToList(),
+                verdicts.Where(v => v.Verdict == Verdict.Unresolved).Select(v => v.Element).ToList());
         }
 
-        private static Verdict Judge(
-            IOutsideRule rule, OutsideElement candidate, PartVolume part, XncSymbolTable symbols, Dictionary<string, double> tools)
+        private static Verdict Judge(IOutsideRule rule, ProgramElement candidate, PartVolume part, ProgramElementSymbols symbols)
         {
             try
             {
-                var diameter = ToolDiameter(candidate.Element, tools);
-
-                if (diameter is not > 0d)
+                if (symbols.SelectTool(candidate.Element) is not { } diameter)
                 {
                     return Verdict.Unresolved;
                 }
 
-                // tool.dia resolves to the element's own tool, as XncProgramReader does.
-                symbols.SetToolDiameter(diameter.Value);
-
-                return rule.IsOutside(candidate, part, symbols, diameter.Value) switch
+                return rule.IsOutside(candidate, part, symbols.Table, diameter) switch
                 {
                     true => Verdict.Outside,
                     false => Verdict.Inside,
@@ -77,8 +66,5 @@ namespace XncOptimizerUI.Services.Xnc.Outside
                 return Verdict.Unresolved;
             }
         }
-
-        private static double? ToolDiameter(XElement element, Dictionary<string, double> tools) =>
-            element.GetNameValue() is { } name && tools.TryGetValue(name, out var diameter) ? diameter : null;
     }
 }

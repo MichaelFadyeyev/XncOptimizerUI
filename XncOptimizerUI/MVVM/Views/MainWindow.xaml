@@ -53,7 +53,7 @@
 
             <menu:PreparationPanel x:Name="PreparationPanel" DataContext="{Binding Preparation}" />
 
-            <menu:CleanOperationsPanel x:Name="CleanOperationsPanel" DataContext="{Binding CleanOutside}" />
+            <menu:CleanOperationsPanel x:Name="CleanOperationsPanel" DataContext="{Binding CleanOperations}" />
 
             <menu:SortToolsPanel x:Name="SortToolsPanel" DataContext="{Binding SortTools}" />
 

@@ -133,6 +133,16 @@ place exactly. Possible refinements:
 - **`countBore`** on the XNC operation is not recalculated after removing bores (same as the other
   conversions).
 
+## Clean operations (duplicated operations removal)
+
+`DuplicateOperationDetector` keeps repeats it does not recognize. Possible refinements:
+
+- **Contours** declared backwards or, when closed, entered at another point are not matched.
+- **Bore arrays** are compared as a whole: single bores lying on holes of an array are kept.
+- **Edge grooves** with `c="1"`/`"2"` drawn end-to-start are kept: what side `c` means there is unconfirmed.
+- **Different depth** at the same place is kept, though the shallower cut is contained in the deeper one.
+- **Programs of the two faces** are not compared (e.g. a through bore drilled from both sides).
+
 ## Refactoring leftovers (need a user decision)
 
 - **Atomic restructuring** - `IdenticalPartsGrouper` and `SplitAlongXPreparer` change the

@@ -8,7 +8,7 @@ using XncOptimizerUI.MVVM.Models.Xnc;
 namespace XncOptimizerUI.Test
 {
     /// <summary>
-    /// <see cref="IXncBatchOperations.CleanOutsideOperations"/> on <c>TestData/td-clean-outside.project</c>
+    /// <see cref="IXncBatchOperations.CleanOperations"/> removing outside operations, on <c>TestData/td-clean-outside.project</c>
     /// (1000 x 600 x 18 parts). Part 2 ("mixed") holds inside, outside and edge-case bores, grooves
     /// and mills; part 3 has one outside face bore; part 4 has nothing outside.
     /// </summary>
@@ -22,13 +22,13 @@ namespace XncOptimizerUI.Test
         [SetUp]
         public void SetUp() => _projectPath = CopyFixture(Fixture);
 
-        private (ProjectServices Service, bool Result, string Log) Clean(OutsideOperationKinds kinds, params int[] partIds)
+        private (ProjectServices Service, bool Result, string Log) Clean(OperationKinds kinds, params int[] partIds)
         {
             var service = TestProject.Create(Substitute.For<IConfigService>(), TimeProvider.System);
             service.Session.Open(_projectPath);
 
             var log = string.Empty;
-            var result = service.Batch.CleanOutsideOperations(partIds.Select(id => new Part { Id = id, Name = $"part-{id}" }).ToList(), kinds).Into(ref log);
+            var result = service.Batch.CleanOperations(partIds.Select(id => new Part { Id = id, Name = $"part-{id}" }).ToList(), kinds, OperationKinds.None).Into(ref log);
 
             return (service, result, log);
         }
@@ -51,14 +51,14 @@ namespace XncOptimizerUI.Test
         [Test]
         public void CleanOutsideOperations_AllKinds_RemovesOnlyElementsThatNeverReachThePart()
         {
-            var (service, result, log) = Clean(OutsideOperationKinds.All, 2);
+            var (service, result, log) = Clean(OperationKinds.All, 2);
             var program = ReadSavedProgram(service.Session.FullPath, 2);
 
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.True);
                 Assert.That(service.Session.FullPath, Does.EndWith("td-clean-outside_cln.project"));
-                Assert.That(log, Does.Contain("removed 17 (5 bore(s), 3 groove(s), 9 mill(s)), 1 tool(s) removed, unresolved 0, across 1 part(s)"));
+                Assert.That(log, Does.Contain("removed 17 outside (5 bore(s), 3 groove(s), 9 mill(s)), 1 tool(s) removed, unresolved 0, across 1 part(s)"));
 
                 // Kept: inside bore, bore centred on the left side, middle top-edge bore, array whose third hole is inside
                 // (a bore counts as outside when its centre is, so the one overlapping the edge by 1 mm goes).
@@ -84,13 +84,13 @@ namespace XncOptimizerUI.Test
         [Test]
         public void CleanOutsideOperations_ListsEveryRemovedElementInTheLog()
         {
-            var (_, _, log) = Clean(OutsideOperationKinds.All, 2);
+            var (_, _, log) = Clean(OperationKinds.All, 2);
 
             Assert.Multiple(() =>
             {
-                Assert.That(log, Does.Contain("Clean: \"part-2\" (id=2), XNC id=10: removed <bf x=\"-5\" y=\"100\" dp=\"10\" name=\"Bore8\" />"));
-                Assert.That(log, Does.Contain("removed <ms x=\"-20\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"0\" name=\"Mill10\" /> + 1 segment(s)"));
-                Assert.That(log, Does.Contain("Clean: \"part-2\" (id=2): 17 removed (5 bore(s), 3 groove(s), 9 mill(s)), 1 tool(s) removed, 0 unresolved"));
+                Assert.That(log, Does.Contain("Clean: \"part-2\" (id=2), XNC id=10: removed outside <bf x=\"-5\" y=\"100\" dp=\"10\" name=\"Bore8\" />"));
+                Assert.That(log, Does.Contain("removed outside <ms x=\"-20\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"0\" name=\"Mill10\" /> + 1 segment(s)"));
+                Assert.That(log, Does.Contain("Clean: \"part-2\" (id=2): removed 17 outside (5 bore(s), 3 groove(s), 9 mill(s)), 1 tool(s) removed, 0 unresolved"));
                 Assert.That(log.Split('\n').Count(l => l.StartsWith("Clean: \"part-2\" (id=2), XNC id=10: removed", StringComparison.Ordinal)), Is.EqualTo(17));
             });
         }
@@ -98,16 +98,16 @@ namespace XncOptimizerUI.Test
         [Test]
         public void CleanOutsideOperations_MillTouchingThePartFromOutside_IsRemoved()
         {
-            var (_, _, log) = Clean(OutsideOperationKinds.Mills, 2);
+            var (_, _, log) = Clean(OperationKinds.Mills, 2);
 
             Assert.Multiple(() =>
             {
-                Assert.That(log, Does.Contain("removed <ms x=\"-100\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"3\" name=\"Mill10\" /> + 4 segment(s)"),
+                Assert.That(log, Does.Contain("removed outside <ms x=\"-100\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"3\" name=\"Mill10\" /> + 4 segment(s)"),
                     "pocket whose side lies on the part's left side");
-                Assert.That(log, Does.Contain("removed <mr x=\"-25\" y=\"450\""), "rectangle pocket ending at x = 0");
-                Assert.That(log, Does.Contain("removed <ms x=\"0\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"1\" name=\"Mill10\" /> + 1 segment(s)"),
+                Assert.That(log, Does.Contain("removed outside <mr x=\"-25\" y=\"450\""), "rectangle pocket ending at x = 0");
+                Assert.That(log, Does.Contain("removed outside <ms x=\"0\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"1\" name=\"Mill10\" /> + 1 segment(s)"),
                     "open contour on the left side with its tool on the outer side");
-                Assert.That(log, Does.Contain("removed <ms x=\"1000\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"1\" name=\"Mill10\" /> + 4 segment(s)"),
+                Assert.That(log, Does.Contain("removed outside <ms x=\"1000\" y=\"100\" dp=\"5\" in=\"0\" out=\"1\" fwd=\"true\" c=\"1\" name=\"Mill10\" /> + 4 segment(s)"),
                     "closed contour on the right side with its tool inside it");
                 Assert.That(log, Does.Not.Contain("c=\"2\" name=\"Mill10\" /> +"), "the same contours with the tool on the part side stay");
             });
@@ -116,13 +116,13 @@ namespace XncOptimizerUI.Test
         [Test]
         public void CleanOutsideOperations_OnlySelectedKinds_LeavesOtherKindsUntouched()
         {
-            var (service, result, log) = Clean(OutsideOperationKinds.Bores, 2);
+            var (service, result, log) = Clean(OperationKinds.Bores, 2);
             var program = ReadSavedProgram(service.Session.FullPath, 2);
 
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.True);
-                Assert.That(log, Does.Contain("removed 5 (5 bore(s), 0 groove(s), 0 mill(s)), 0 tool(s) removed"));
+                Assert.That(log, Does.Contain("removed 5 outside (5 bore(s), 0 groove(s), 0 mill(s)), 0 tool(s) removed"));
                 Assert.That(program.Elements("gr").Count(), Is.EqualTo(5));
                 Assert.That(program.Elements().Count(e => e.Name.LocalName is "ms" or "mr" or "me"), Is.EqualTo(14));
             });
@@ -131,12 +131,12 @@ namespace XncOptimizerUI.Test
         [Test]
         public void CleanOutsideOperations_SeveralParts_CleansEachAndSkipsCleanParts()
         {
-            var (service, result, log) = Clean(OutsideOperationKinds.All, 2, 3, 4);
+            var (service, result, log) = Clean(OperationKinds.All, 2, 3, 4);
 
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.True);
-                Assert.That(log, Does.Contain("removed 18 (6 bore(s), 3 groove(s), 9 mill(s))"));
+                Assert.That(log, Does.Contain("removed 18 outside (6 bore(s), 3 groove(s), 9 mill(s))"));
                 Assert.That(log, Does.Contain("across 2 part(s)"));
                 Assert.That(log, Does.Not.Contain("(id=4)"), "a part with nothing outside is not reported");
                 Assert.That(ReadSavedProgram(service.Session.FullPath, 3).Elements("bf").Select(b => b.Attribute("x")!.Value), Is.EqualTo(new[] { "100" }));
@@ -148,7 +148,7 @@ namespace XncOptimizerUI.Test
         [Test]
         public void CleanOutsideOperations_NothingOutside_ReturnsFalseAndSavesNothing()
         {
-            var (_, result, log) = Clean(OutsideOperationKinds.All, 4);
+            var (_, result, log) = Clean(OperationKinds.All, 4);
 
             Assert.Multiple(() =>
             {
@@ -161,23 +161,23 @@ namespace XncOptimizerUI.Test
         [Test]
         public void CleanOutsideOperations_NoKindSelected_ReturnsFalseAndLogs()
         {
-            var (_, result, log) = Clean(OutsideOperationKinds.None, 2);
+            var (_, result, log) = Clean(OperationKinds.None, 2);
 
             Assert.Multiple(() =>
             {
                 Assert.That(result, Is.False);
-                Assert.That(log, Does.Contain("No operation types selected for outside cleaning."));
+                Assert.That(log, Does.Contain("No operation types selected for cleaning."));
             });
         }
 
         [Test]
         public void CleanOutsideOperations_RerunOnCleanedFile_NumbersTheOutput()
         {
-            var (service, _, _) = Clean(OutsideOperationKinds.Bores, 2);
+            var (service, _, _) = Clean(OperationKinds.Bores, 2);
             service.Session.Open(service.Session.FullPath);
 
             var log = string.Empty;
-            var result = service.Batch.CleanOutsideOperations([new Part { Id = 2, Name = "part-2" }], OutsideOperationKinds.All).Into(ref log);
+            var result = service.Batch.CleanOperations([new Part { Id = 2, Name = "part-2" }], OperationKinds.All, OperationKinds.None).Into(ref log);
 
             Assert.Multiple(() =>
             {

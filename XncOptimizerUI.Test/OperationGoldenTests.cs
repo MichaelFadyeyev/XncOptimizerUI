@@ -133,11 +133,17 @@ namespace XncOptimizerUI.Test
 
             // Clean outside operations
             yield return new("clean-all_clean-outside", "td-clean-outside.project",
-                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOutsideOperations(parts, OutsideOperationKinds.All).Into(ref log));
+                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOperations(parts, OperationKinds.All, OperationKinds.None).Into(ref log));
             yield return new("clean-bores_clean-outside", "td-clean-outside.project",
-                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOutsideOperations(parts, OutsideOperationKinds.Bores).Into(ref log));
+                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOperations(parts, OperationKinds.Bores, OperationKinds.None).Into(ref log));
             yield return new("clean-grooves-mills_clean-outside", "td-clean-outside.project",
-                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOutsideOperations(parts, OutsideOperationKinds.Grooves | OutsideOperationKinds.Mills).Into(ref log));
+                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOperations(parts, OperationKinds.Grooves | OperationKinds.Mills, OperationKinds.None).Into(ref log));
+
+            // Clean duplicated operations, alone and after the outside ones
+            yield return new("clean-duplicated_clean-duplicates", "td-clean-duplicates.project",
+                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOperations(parts, OperationKinds.None, OperationKinds.All).Into(ref log));
+            yield return new("clean-outside-and-duplicated_clean-duplicates", "td-clean-duplicates.project",
+                (ProjectServices s, ref string log, List<Part> parts) => s.Batch.CleanOperations(parts, OperationKinds.All, OperationKinds.All).Into(ref log));
 
             // Part rotation (saved in place, as the view model does)
             foreach (var turn in new[] { 1, 2, 3 })

@@ -25,7 +25,7 @@ namespace XncOptimizerUI.Services.Xnc.Batch
         public OperationResult OffsetMillPaths(IList<Part> parts, double offset, MillOffsetSide side, MillPathKinds kinds) =>
             _runner.Run(new MillOffsetBatch(offset, side, kinds), parts);
 
-        public OperationResult CleanOutsideOperations(IList<Part> parts, OutsideOperationKinds kinds) =>
-            _runner.Run(new CleanOutsideBatch(kinds), parts);
+        public OperationResult CleanOperations(IList<Part> parts, OperationKinds outsideKinds, OperationKinds duplicatedKinds) =>
+            _runner.Run(new CleanOperationsBatch(outsideKinds, duplicatedKinds), parts);
     }
 }

@@ -17,12 +17,9 @@ namespace XncOptimizerUI.Services.Xnc.Outside
     {
         private const double Tolerance = PlanarGeometry.Tolerance;
 
-        public OutsideOperationKinds Kind => OutsideOperationKinds.Grooves;
+        public OperationKinds Kind => OperationKinds.Grooves;
 
-        public IEnumerable<OutsideElement> Candidates(XElement program) =>
-            program.Elements(XncTags.Groove).Select(e => new OutsideElement(e, [], Kind));
-
-        public bool? IsOutside(OutsideElement candidate, PartVolume part, XncSymbolTable symbols, double toolDiameter)
+        public bool? IsOutside(ProgramElement candidate, PartVolume part, XncSymbolTable symbols, double toolDiameter)
         {
             var groove = candidate.Element;
 
@@ -48,9 +45,6 @@ namespace XncOptimizerUI.Services.Xnc.Outside
                 _ => null,
             };
         }
-
-        /// <summary>The groove plane <c>p</c> (absent = 0, the face), or <c>null</c> when it is not an integer.</summary>
-        private static int? ParsePlane(string? raw) => raw is null ? 0 : TryParseInt(raw);
 
         /// <summary>The groove footprint (same geometry as the part preview) is separated from the face.</summary>
         private static bool? IsFaceGrooveOutside(Vec2 start, Vec2 end, double width, ToolPosition position, Box face)
